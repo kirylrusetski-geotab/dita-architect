@@ -21,6 +21,8 @@ interface UseHerettoCmsParams {
   setTabs: React.Dispatch<React.SetStateAction<Tab[]>>;
   setActiveTabId: React.Dispatch<React.SetStateAction<string>>;
   setConfirmModal: React.Dispatch<React.SetStateAction<{ message: string; onConfirm: () => void } | null>>;
+  /** ADR-019 decision 6: whether a tab has unsaved Heretto metadata (Disconnect asks first). */
+  hasUnsavedMetadataRef?: React.MutableRefObject<(tabId: string) => boolean>;
 }
 
 export function useHerettoCms({
@@ -29,6 +31,7 @@ export function useHerettoCms({
   setTabs,
   setActiveTabId,
   setConfirmModal,
+  hasUnsavedMetadataRef,
 }: UseHerettoCmsParams) {
   // --- Heretto connection and credentials (the form is Settings ▸ Heretto, ADR-018) ---
   const [herettoCredentials, setHerettoCredentials] = useState({ host: '', rootUuid: '', email: '', token: '' });
@@ -632,12 +635,24 @@ export function useHerettoCms({
   }, [activeTab, doHerettoRefresh, setConfirmModal]);
 
   const handleHerettoDisconnect = useCallback(() => {
-    setTabs(prev => prev.map(t => {
-      if (t.id !== activeTab.id) return t;
-      return { ...t, herettoFile: null, herettoLastSaved: null, herettoRemoteChanged: false, herettoDirty: false };
-    }));
-    toast('Disconnected from Heretto');
-  }, [activeTab?.id, setTabs]);
+    const tabId = activeTab.id;
+    const disconnect = () => {
+      setTabs(prev => prev.map(t => {
+        if (t.id !== tabId) return t;
+        return { ...t, herettoFile: null, herettoLastSaved: null, herettoRemoteChanged: false, herettoDirty: false };
+      }));
+      toast('Disconnected from Heretto');
+    };
+    // ADR-019 decision 6: unsaved metadata belongs to the file, so disconnecting discards it; ask first (review finding 2).
+    if (hasUnsavedMetadataRef?.current(tabId)) {
+      setConfirmModal({
+        message: 'This tab has Heretto metadata changes that haven\'t been saved. Disconnecting discards them. Continue?',
+        onConfirm: () => { setConfirmModal(null); disconnect(); },
+      });
+      return;
+    }
+    disconnect();
+  }, [activeTab?.id, setTabs, setConfirmModal, hasUnsavedMetadataRef]);
 
   const handleHerettoSaveNew = useCallback(async (folderUuid: string) => {
     const fileName = herettoSaveFileName.trim() || 'topic.dita';

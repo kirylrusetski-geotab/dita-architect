@@ -80,6 +80,13 @@ import type { HerettoSearchResult } from './types/heretto';
 import type { SearchHit } from './lib/heretto-search';
 import { RightRail } from './components/workbench/RightRail';
 import { PanelColumn } from './components/workbench/PanelColumn';
+import { HerettoPanel } from './components/workbench/panels/HerettoPanel';
+import { LinksPanel } from './components/workbench/panels/LinksPanel';
+import { useHerettoMetadata } from './hooks/useHerettoMetadata';
+import { useHerettoLinks } from './hooks/useHerettoLinks';
+import { useTenantFields } from './hooks/useTenantFields';
+import { fetchFileRecord } from './lib/heretto-metadata';
+import type { LinkRow } from './lib/heretto-links';
 import { XmlSplit } from './components/workbench/XmlSplit';
 
 // --- LEXICAL CONFIGURATION ---
@@ -225,6 +232,8 @@ export default function ProfessionalDitaEditor() {
     }
   }, []);
 
+  // ADR-019 decision 6: the metadata hook fills this in once it exists (it needs the tabs).
+  const hasUnsavedMetadataRef = useRef<(tabId: string) => boolean>(() => false);
   const {
     tabs,
     setTabs,
@@ -241,6 +250,7 @@ export default function ProfessionalDitaEditor() {
     setIsConvertModalOpen,
     setIsNewTopicModalOpen,
     setConfirmModal,
+    hasUnsavedMetadataRef,
   });
 
   const {
@@ -291,6 +301,7 @@ export default function ProfessionalDitaEditor() {
     setTabs,
     setActiveTabId,
     setConfirmModal,
+    hasUnsavedMetadataRef,
   });
 
   // ADR-013: the connected map's key registry, app-wide; chips read it from context.
@@ -321,6 +332,21 @@ export default function ProfessionalDitaEditor() {
   // ADR-017: the one owner of the workbench's layout (W1); W3's rule lives in the hook.
   const workbench = useWorkbenchLayout({ activeReviewKey: activeTab?.pendingReview ? activeTab.id : null });
   const { layout } = workbench;
+
+  // ADR-019: the Heretto and Links panels. Each hook keeps its own per-tab state and reads
+  // Heretto only while its panel is showing; neither writes a tab (MD3), no loader knows them (W2).
+  const metadataPanelOpen = !layout.railHidden && layout.panels.heretto.open;
+  const linksPanelOpen = !layout.railHidden && layout.panels.links.open;
+  const signedInAs = herettoCredentials.email || '';
+  const metadata = useHerettoMetadata({ tabs, activeTabId, panelOpen: metadataPanelOpen, me: signedInAs });
+  hasUnsavedMetadataRef.current = metadata.hasUnsaved;
+  const links = useHerettoLinks({ tabs, activeTabId, panelOpen: linksPanelOpen });
+  const tenantFields = useTenantFields(herettoCredentials.host, herettoRootUuid, metadataPanelOpen);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (tabs.some(t => metadata.hasUnsaved(t.id))) e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [tabs, metadata.hasUnsaved]);
 
   // ADR-018 decision 10: "Open the XML split when a topic opens" — a tab id that was
   // not there before opens the split. The loaders never learn about the layout (W2).
@@ -522,6 +548,12 @@ export default function ProfessionalDitaEditor() {
     if (isDitamapName(file.name)) { openHerettoItem({ ...file, type: 'file', path: file.name, ancestorUuids: [] }); return; }
     void openableItem(file, herettoRootUuid, fallbackPath).then(openHerettoItem);
   }, [herettoRootUuid, openHerettoItem]);
+  // ADR-019 decision 8: a Links row knows only its UUID, so read the file to learn its folder, then open it like any other.
+  const openLinkedFile = useCallback(async (row: LinkRow) => {
+    const res = await fetchFileRecord(row.uuid);
+    if (!res.ok) { toast.error(`Could not open ${row.name}: ${res.error}`); return; }
+    openHerettoFile({ uuid: row.uuid, name: res.record.name || row.name, folderUuid: res.record.folderUuid }, row.relative || row.kind === 'map' ? undefined : row.path);
+  }, [openHerettoFile]);
   const openSearchHit = useCallback((hit: SearchHit, scopeIsRoot: boolean) => {
     // The hit's path is relative to the search scope; it is the right fallback only when that is the root (review finding 16).
     openHerettoFile({ uuid: hit.uuid, name: hit.name, folderUuid: hit.folderUuid }, scopeIsRoot ? hit.path : undefined);
@@ -535,9 +567,20 @@ export default function ProfessionalDitaEditor() {
   // The diff modal needs a target; without one, pick it in the browser first.
   // One handler for the File menu, the Explorer menu and the rail popover (Gate 7).
   const openReplace = useCallback(() => {
-    if (activeHasReplaceTarget) setIsHerettoReplaceModalOpen(true);
-    else void openHerettoBrowser('replace');
-  }, [activeHasReplaceTarget, openHerettoBrowser]);
+    const go = () => {
+      if (activeHasReplaceTarget) setIsHerettoReplaceModalOpen(true);
+      else void openHerettoBrowser('replace');
+    };
+    // ADR-019 decision 6: Replace points the tab at another file, so unsaved metadata for this one would go (review finding 2).
+    if (hasUnsavedMetadataRef.current(activeTabId)) {
+      setConfirmModal({
+        message: 'This tab has Heretto metadata changes that haven\'t been saved. Replacing points the tab at another file and discards them. Continue?',
+        onConfirm: () => { setConfirmModal(null); go(); },
+      });
+      return;
+    }
+    go();
+  }, [activeHasReplaceTarget, openHerettoBrowser, activeTabId]);
 
   useEffect(() => {
     registerNativeMenuBridge({
@@ -1179,8 +1222,33 @@ export default function ProfessionalDitaEditor() {
               onResizeColumn={workbench.setPanelColumnWidth}
               onResizePanel={workbench.setPanelSize}
               onClose={workbench.closePanel}
+              renderContent={id => {
+                const fileName = activeTab.herettoFile?.name ?? null;
+                if (id === 'heretto') {
+                  return (
+                    <HerettoPanel
+                      key={activeTab.id}
+                      fileName={fileName}
+                      entry={metadata.entry}
+                      tenant={tenantFields.fields}
+                      tenantFailed={tenantFields.failed}
+                      me={signedInAs}
+                      onEdit={metadata.setField}
+                      onRemoveAdded={metadata.removeAddedField}
+                      onDiscard={metadata.discard}
+                      onSave={overwrite => { void metadata.save(overwrite); }}
+                      onReload={metadata.reload}
+                      onSaveAs={() => { void openHerettoBrowser('save'); }}
+                    />
+                  );
+                }
+                if (id === 'links') {
+                  return <LinksPanel fileName={fileName} entry={links.entry} onOpen={row => { void openLinkedFile(row); }} onRefresh={links.refresh} />;
+                }
+                return null;
+              }}
             />
-            <RightRail panels={layout.panels} onToggle={workbench.togglePanel} />
+            <RightRail panels={layout.panels} onToggle={workbench.togglePanel} dots={metadata.activeHasUnsaved ? { heretto: 'unsaved metadata' } : {}} />
           </>
         )}
       </div>

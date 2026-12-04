@@ -21,6 +21,37 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-03',
+    title: 'See and change a topic\'s Heretto metadata without leaving the editor, and see where the topic is used.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'The Heretto panel (the cloud icon on the right rail) shows the open topic\'s Heretto metadata. Until now you saw none of it in the app, and changing a status meant opening Heretto. `status` comes first, as a menu of the values your Heretto uses; then every other field the file has, under the name Heretto gives it, with the empty ones under `Not set`. `Computed by Heretto` holds what Heretto works out itself: content type, title, whether the topic is valid, word count, who last changed it and when, owner, lock, open comments and the checksum.',
+          'Change a field and it is marked, with what it was beneath it. `Save metadata` saves your changes on their own: it never touches the topic\'s content, and the tab does not become unsaved. `Discard` puts every field back.',
+          '`+ Add field…` adds a field the file does not have yet. It suggests the names other files in your Heretto use. A name that differs from one of the file\'s fields only by capital letters is refused, and a name no file uses yet gets a warning first, because a typo would create a stray field.',
+          'The Links panel (the link icon) shows `Used by`, every map and topic that refers to this topic, with the element a cross-reference points at, and `Depends on`, everything this topic pulls in, including images. Select a map or topic to open it. When Heretto can\'t answer, the list says `Could not check` rather than showing nothing.',
+        ],
+      },
+      {
+        heading: 'How saving metadata keeps you safe',
+        items: [
+          'Before anything is sent, the app reads the file again. If someone else holds the lock, nothing is sent and the panel names them. If a field you changed has been changed in Heretto since the panel loaded, nothing is sent; you can reload, or choose `Save anyway`, which names whose change you would replace.',
+          'Heretto keeps no history of changes made this way, so the app first saves the file\'s current values to a backup in `~/Library/Application Support/DITA Architect/backups/`. If the backup can\'t be written, nothing is sent.',
+          'After saving, the app reads the file back, up to three times a second apart, and tells you if a value did not stick. If another field changed at the same moment, it tells you that too, and leaves it for you to check.',
+          'Closing a tab with unsaved metadata asks first, and the Heretto icon on the rail carries a dot while you have some.',
+        ],
+      },
+      {
+        heading: 'Under the Hood',
+        items: [
+          'ADR-019 (FR-075 slice 1, Session 4a). One form model (`lib/metadata-panels.ts`) draws every metadata panel; the save rules are ported from headless-heretto\'s `set-meta` into `lib/heretto-metadata.ts`; the backup is a new `/metadata-backup` route in both run modes, in the same file format headless-heretto writes. Topic, Prolog and Conditions arrive in v1.4.1 on the same model.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.3.1',
     date: '2026-11-19',
     title: 'Change any appearance profile in place, then keep your changes as a profile of your own.',

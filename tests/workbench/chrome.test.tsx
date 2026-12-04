@@ -195,11 +195,30 @@ describe('the right rail and the panel column (W7 gestures)', () => {
     const sections = screen.getAllByRole('region');
     expect(sections.map(s => s.getAttribute('data-panel'))).toEqual(['topic', 'links', 'ai']);
     expect(screen.getByText('Coming in v1.6.0')).toBeInTheDocument();
-    expect(screen.getAllByText('Coming in v1.4.0').length).toBe(2);
+    // ADR-019: Topic arrives in v1.4.1; Links shipped in v1.4.0 and has no badge.
+    expect(screen.getAllByText('Coming in v1.4.1').length).toBe(1);
+    expect(screen.queryByText('Coming in v1.4.0')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close Links panel' }));
     expect(onClose).toHaveBeenCalledWith('links');
     // two dividers between three panels
     expect(screen.getAllByRole('separator', { name: /^Resize .* and / }).length).toBe(2);
+  });
+
+  it('ADR-019: a panel with content shows it instead of the placeholder; the others keep theirs', () => {
+    let l = defaultLayout();
+    for (const id of ['topic', 'heretto'] as const) l = togglePanel(l, id);
+    render(<PanelColumn open={['topic', 'heretto']} panels={l.panels} width={360} onResizeColumn={vi.fn()} onResizePanel={vi.fn()} onClose={vi.fn()}
+      renderContent={id => (id === 'heretto' ? <p>real heretto content</p> : null)} />);
+    expect(screen.getByText('real heretto content')).toBeInTheDocument();
+    expect(screen.queryByText('Heretto panel')).toBeNull();
+    expect(screen.getByText('Topic panel')).toBeInTheDocument();
+  });
+
+  it('ADR-019 decision 6: a rail dot names what it means, in the tooltip text and the accessible name', () => {
+    render(<RightRail panels={defaultLayout().panels} onToggle={vi.fn()} dots={{ heretto: 'unsaved metadata' }} />);
+    expect(screen.getByTestId('rail-dot-heretto')).toBeInTheDocument();
+    expect(screen.getByTestId('rail-heretto')).toHaveAttribute('aria-label', 'Heretto panel (unsaved metadata)');
+    expect(screen.queryByTestId('rail-dot-links')).toBeNull();
   });
 
   it('renders nothing when the stack is empty', () => {
@@ -207,9 +226,14 @@ describe('the right rail and the panel column (W7 gestures)', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('every stack panel has a title, an icon and an arrival release in the registry', () => {
+  it('every placeholder panel has an arrival release and a blurb; the shipped ones (XML, Heretto, Links) have neither', () => {
+    const shipped = ['heretto', 'links'];
     for (const id of STACK_PANEL_IDS) {
-      expect(PANEL_META[id].arrives).toMatch(/^v1\.\d\.0$/);
+      if (shipped.includes(id)) {
+        expect(PANEL_META[id].arrives, id).toBeUndefined();
+        continue;
+      }
+      expect(PANEL_META[id].arrives, id).toMatch(/^v1\.\d\.\d$/);
       expect(PANEL_META[id].blurb!.length).toBeGreaterThan(20);
     }
     expect(PANEL_META.xml.arrives).toBeUndefined();

@@ -22,6 +22,8 @@ final class DITASchemeHandler: NSObject, WKURLSchemeHandler {
             handleProxy(urlSchemeTask, id: id, originalURL: url, path: path)
         } else if path == "/heretto-credentials" {
             handleCredentials(urlSchemeTask, id: id, request: urlSchemeTask.request)
+        } else if path == "/metadata-backup" {
+            handleMetadataBackup(urlSchemeTask, id: id, request: urlSchemeTask.request)
         } else if path.hasPrefix("/api/") {
             let data = Data(#"{"error":"not available in native app"}"#.utf8)
             respond(urlSchemeTask, id: id, url: url, status: 404,
@@ -239,6 +241,79 @@ final class DITASchemeHandler: NSObject, WKURLSchemeHandler {
             let data = Data(#"{"error":"Method not allowed"}"#.utf8)
             respond(task, id: id, url: url, status: 405,
                     headers: ["Content-Type": "application/json"], body: data)
+        }
+    }
+
+    // MARK: – Metadata backup endpoint (ADR-019 decision 7)
+
+    /// The request body, whether WebKit buffered it or handed over a stream.
+    private func requestBody(_ request: URLRequest) -> Data? {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return nil }
+        var body = Data()
+        let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+        defer { buf.deallocate() }
+        stream.open()
+        while stream.hasBytesAvailable {
+            let n = stream.read(buf, maxLength: 4096)
+            if n <= 0 { break }
+            body.append(buf, count: n)
+        }
+        stream.close()
+        return body
+    }
+
+    /// Writes `{uuid, saved_at, metadata}` to
+    /// `~/Library/Application Support/DITA Architect/backups/<uuid>/metadata-<stamp>.json`
+    /// before the web app sends a metadata change to Heretto, which keeps no history
+    /// of API writes. Same file, place and shape as the dev server's route
+    /// (lib/metadata-backup-file.ts) and as headless-heretto's backups; an existing
+    /// file is never replaced. The web app sends nothing to Heretto unless this
+    /// answers `{"ok": true, "path": …}`.
+    private func handleMetadataBackup(_ task: any WKURLSchemeTask, id: ObjectIdentifier, request: URLRequest) {
+        let url = request.url!
+        let reply: (Int, [String: Any]) -> Void = { status, object in
+            let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data("{}".utf8)
+            self.respond(task, id: id, url: url, status: status, headers: ["Content-Type": "application/json"], body: data)
+        }
+        guard (request.httpMethod?.uppercased() ?? "GET") == "POST" else {
+            reply(405, ["ok": false, "error": "Method not allowed"])
+            return
+        }
+        guard let body = requestBody(request),
+              let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              let uuid = json["uuid"] as? String,
+              uuid.range(of: "^[A-Za-z0-9-]+$", options: .regularExpression) != nil,
+              let metadata = json["metadata"] as? [String: String]
+        else {
+            reply(400, ["ok": false, "error": "expected {uuid, metadata} with a UUID and string values", "status": 400])
+            return
+        }
+        let now = Date()
+        let utc = TimeZone(identifier: "UTC")!
+        let stampFormat = DateFormatter()
+        stampFormat.locale = Locale(identifier: "en_US_POSIX")
+        stampFormat.timeZone = utc
+        stampFormat.dateFormat = "yyyyMMdd'T'HHmmss"
+        let micros = Int((now.timeIntervalSince1970 * 1_000_000).truncatingRemainder(dividingBy: 1_000_000))
+        let stamp = "\(stampFormat.string(from: now))_\(String(format: "%06d", micros))Z"
+        let savedFormat = DateFormatter()
+        savedFormat.locale = Locale(identifier: "en_US_POSIX")
+        savedFormat.timeZone = utc
+        savedFormat.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'+00:00'"
+
+        let folder = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/DITA Architect/backups")
+            .appendingPathComponent(uuid)
+        let file = folder.appendingPathComponent("metadata-\(stamp).json")
+        let record: [String: Any] = ["uuid": uuid, "saved_at": savedFormat.string(from: now), "metadata": metadata]
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let data = try JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+            try data.write(to: file, options: .withoutOverwriting)
+            reply(200, ["ok": true, "path": file.path])
+        } catch {
+            reply(500, ["ok": false, "error": error.localizedDescription, "status": 500])
         }
     }
 

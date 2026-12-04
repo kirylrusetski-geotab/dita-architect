@@ -6,6 +6,14 @@ Shipped work by version (newest first) and the dated changelog. Split out of [BA
 
 ## Completed
 
+### Shipped in v1.4.0 (2026-12-03) — UI Overhaul Session 4a: the Heretto and Links metadata panels (ADR-019)
+
+**MINOR bump** — a new editor capability and a new Heretto write path. Built directly with **Opus**: the plan named Fable, and was reworked on 2026-11-20 (Kiryl no longer has Fable) into 4a (this release) and 4b (Topic, Prolog, Conditions, v1.4.1). Mock approved with every default. Read-only probes first (2026-11-20, nothing written): `GET …/metadata` is 501, metadata comes from the file resource; `<lock />` when free; the links endpoints' shapes, and **an unknown UUID answers 200 with an empty body**; one facet search returns every indexed field, giving the tenant's field names and its nine `status` values (the plan assumed three; the tenant has no tags field). ADR-019 drafted, then tests first: `lib/heretto-metadata.ts` (headless-heretto's `set-meta` ported: protected set, name rule, lock from both sources, changed-since-loaded, only changes, backup first, PUT, three read-backs, fields that moved), `lib/heretto-links.ts`, `lib/heretto-fields.ts`, the form model `lib/metadata-panels.ts`, `lib/metadata-backup-file.ts` and a `/metadata-backup` route in both shells, the per-tab hooks `useHerettoMetadata` / `useHerettoLinks` / `useTenantFields`, `components/workbench/panels/` (PanelForm, HerettoPanel, LinksPanel), `PanelColumn.renderContent`, the rail dot, and the close/Disconnect/Replace questions. The fake tenant grew metadata, locks, links, a merging PUT and the backup route. **Smoke** (dev server, headless Chrome over DevTools, read-only against the live tenant: the sandbox topic and a topic four maps and a warehouse use): 19/19 after two smoke-script fixes, no console errors; the throwaway backups it wrote were deleted. **Adversarial review:** five defects (a content-save reload could hide a colleague's change from the stale check; Disconnect/Replace and a save outliving its tab lost edits or outcomes; the panel leaked Add-field state across tabs; edits made during a save were wiped; tenant fields refetched on every opening) and a dozen weaker points, fixed and pinned in `tests/session4a-review-findings.test.tsx` (one fix mutation-checked); limits filed as "ADR-019 limits". Suite **122 files / 2,831 tests** passing (4 skipped); `tsc` clean; `vite build` and `macos/build.sh` pass. **Not yet done at build time:** the one live metadata write on the sandbox topic (waits for Kiryl's go) and Kiryl's native click-through.
+
+| ID | Item | Type | Resolution |
+|----|------|------|------------|
+| FR-075 (slice 1 + Links) | The Heretto metadata panel and the Links panel on one form model | Feature | **Shipped (4a).** Topic, Prolog and Conditions stay open for 4b (v1.4.1). **Opus.** |
+
 ### Shipped in v1.3.1 (2026-11-19) — FR-082: edit a built-in appearance profile, save it as your own (amends ADR-018 decision 1)
 
 **PATCH bump** — extends an existing capability. Built directly with Sonnet from Kiryl's own design (his message after the first look at the v1.3.0 drawer): edits on a default theme are saved as a custom theme, and a prompt on Done offers to save the edited theme as a custom one. Tests first: `tests/use-appearance-draft.test.tsx` (9: the draft, its content, refused edits start none, Save, empty and taken names, Discard with no leak, switching, relaunch, custom profiles unchanged) and 11 new cases in `tests/workbench/appearance-drawer.test.tsx` (editable built-ins, the unsaved marker, the prompt and its default name, Cancel, Save, Discard, Escape, switching, Duplicate and Import asking too, unmount, custom edits in place); three old read-only cases rewritten. `hooks/useAppearance.ts` holds the draft (never stored; `saveDraft` / `discardDraft`); `components/AppearanceDrawer.tsx` gains the prompt (a sheet inside the drawer, so Escape and focus stay with one dialog) and drops the lock and "Duplicate to edit". Browser smoke (headless Chrome over DevTools, the cli-chrome bridge offline): edit Light, "(edited)" listed and nothing stored, Done asks with the name defaulted, Save stores one profile and closes, Escape asks without closing, Discard leaves no override; no console errors. The rebuilt native app is Kiryl's click-through. No adversarial review (patch weight); the unmount path and the Escape routing were the two places a draft could strand, and each has a test. Suite: 114 files, 2,695 tests passing (4 skipped).
@@ -697,6 +705,10 @@ Features shipped before the backlog was formalized. Added retroactively for trac
 ## Changelog
 
 Reverse-chronological. Newest day first; within a day, entries read in the order they happened.
+
+### 2026-12-03
+
+- **v1.4.0 built (Opus): UI Overhaul Session 4a, the Heretto and Links metadata panels (ADR-019).** Started 2026-11-20 with the plan reworked for Opus, grooming (P3-43's premise no longer holds: `…/links/inbound` is a reverse-reference API), read-only probes and the mock; built 2026-12-03 after Kiryl's "continue". See the v1.4.0 row above. BUG-53 filed 2026-11-23 (API-loaded topics have no folder path).
 
 ### 2026-11-19
 

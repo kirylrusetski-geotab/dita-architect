@@ -11,7 +11,7 @@ export interface PanelMeta {
   id: PanelId;
   title: string;
   icon: LucideIcon;
-  /** The release that fills the panel; absent for one that ships in v1.1.0. */
+  /** The release that fills the panel; absent for one that has shipped (XML in v1.1.0, Heretto and Links in v1.4.0). */
   arrives?: string;
   /** The placeholder's one-paragraph description of what the panel will hold. */
   blurb?: string;
@@ -20,25 +20,19 @@ export interface PanelMeta {
 export const PANEL_META: Record<PanelId, PanelMeta> = {
   xml: { id: 'xml', title: 'XML', icon: Code },
   topic: {
-    id: 'topic', title: 'Topic', icon: FileText, arrives: 'v1.4.0',
+    id: 'topic', title: 'Topic', icon: FileText, arrives: 'v1.4.1',
     blurb: 'The document\'s own identity as a form: id, topic type, title, short description, xml:lang and the root element\'s attributes. Every edit is a byte-exact splice of the named element or attribute.',
   },
-  heretto: {
-    id: 'heretto', title: 'Heretto', icon: Cloud, arrives: 'v1.4.0',
-    blurb: 'The file\'s Heretto metadata: status, Product, custom fields, Add field; computed fields read-only. A backup is written before every change, because Heretto keeps no history of API writes.',
-  },
+  heretto: { id: 'heretto', title: 'Heretto', icon: Cloud },
   prolog: {
-    id: 'prolog', title: 'Prolog', icon: BookOpen, arrives: 'v1.4.0',
+    id: 'prolog', title: 'Prolog', icon: BookOpen, arrives: 'v1.4.1',
     blurb: 'The <prolog> as a form: author, critdates, keywords, audience, prodinfo, othermeta. Byte-exact outside the edited element.',
   },
   conditions: {
-    id: 'conditions', title: 'Conditions', icon: Filter, arrives: 'v1.4.0',
+    id: 'conditions', title: 'Conditions', icon: Filter, arrives: 'v1.4.1',
     blurb: 'Conditional-processing attributes (audience, platform, product, otherprops) on the root and on the element at the caret, including ai-authored with Mark as reviewed.',
   },
-  links: {
-    id: 'links', title: 'Links', icon: Link, arrives: 'v1.4.0',
-    blurb: 'Read-only: where this topic is used and what it depends on, from Heretto\'s links endpoints.',
-  },
+  links: { id: 'links', title: 'Links', icon: Link },
   ai: {
     id: 'ai', title: 'AI', icon: Sparkles, arrives: 'v1.6.0',
     blurb: 'The AI-authored runs in this topic, each with its session, time, and Accept, Reject or Mark as reviewed. Fills in with Session editors.',

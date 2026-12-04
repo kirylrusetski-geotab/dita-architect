@@ -11,6 +11,8 @@ interface PanelColumnProps {
   onResizeColumn: (px: number) => void;
   onResizePanel: (id: StackPanelId, weight: number) => void;
   onClose: (id: StackPanelId) => void;
+  /** A panel's content; null (or no function) shows the panel's placeholder (ADR-019: Heretto and Links in v1.4.0). */
+  renderContent?: (id: StackPanelId) => React.ReactNode | null;
 }
 
 /**
@@ -20,7 +22,7 @@ interface PanelColumnProps {
  * closes it (W7). The column's left edge resizes its width. Renders nothing
  * when no panel is open.
  */
-export const PanelColumn = ({ open, panels, width, onResizeColumn, onResizePanel, onClose }: PanelColumnProps) => {
+export const PanelColumn = ({ open, panels, width, onResizeColumn, onResizePanel, onClose, renderContent }: PanelColumnProps) => {
   const ref = useRef<HTMLDivElement>(null);
 
   const onWidthDown = useCallback((e: React.MouseEvent) => {
@@ -89,6 +91,7 @@ export const PanelColumn = ({ open, panels, width, onResizeColumn, onResizePanel
       {open.map((id, i) => {
         const meta = PANEL_META[id];
         const Icon = meta.icon;
+        const content = renderContent?.(id) ?? null;
         return (
           <React.Fragment key={id}>
             {i > 0 && (
@@ -126,6 +129,9 @@ export const PanelColumn = ({ open, panels, width, onResizeColumn, onResizePanel
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
+              {content !== null ? (
+                <div className="flex-1 min-h-0 flex flex-col text-xs" style={{ color: 'var(--app-text-secondary)' }}>{content}</div>
+              ) : (
               <div className="flex-1 min-h-0 overflow-auto custom-scrollbar px-3.5 py-3 text-xs leading-relaxed" style={{ color: 'var(--app-text-muted)' }}>
                 {meta.arrives && (
                   <span
@@ -138,6 +144,7 @@ export const PanelColumn = ({ open, panels, width, onResizeColumn, onResizePanel
                 <h3 className="m-0 mb-1.5 text-xs font-semibold" style={{ color: 'var(--app-text-secondary)' }}>{meta.title} panel</h3>
                 <p className="m-0">{meta.blurb}</p>
               </div>
+              )}
             </section>
           </React.Fragment>
         );

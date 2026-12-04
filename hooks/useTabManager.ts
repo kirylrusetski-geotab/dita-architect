@@ -9,12 +9,15 @@ interface UseTabManagerParams {
   setIsConvertModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setIsNewTopicModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setConfirmModal: React.Dispatch<React.SetStateAction<{ message: string; onConfirm: () => void } | null>>;
+  /** ADR-019 decision 6: whether a tab has unsaved Heretto metadata (filled in by the metadata hook, which is created later). */
+  hasUnsavedMetadataRef?: React.MutableRefObject<(tabId: string) => boolean>;
 }
 
 export function useTabManager({
   setIsConvertModalOpen,
   setIsNewTopicModalOpen,
   setConfirmModal,
+  hasUnsavedMetadataRef,
 }: UseTabManagerParams) {
   const [tabs, setTabs] = useState<Tab[]>(() => [createTab(INITIAL_DITA)]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0]?.id ?? '');
@@ -57,16 +60,22 @@ export function useTabManager({
     const tab = tabs.find(t => t.id === tabId);
     if (!tab) return;
 
-    if (tab.xmlContent !== tab.savedXmlRef.current) {
+    const content = tab.xmlContent !== tab.savedXmlRef.current;
+    const metadata = hasUnsavedMetadataRef?.current(tabId) ?? false;
+    if (content || metadata) {
       setConfirmModal({
-        message: 'This tab has edits that haven\'t been saved. Close anyway?',
+        message: content && metadata
+          ? 'This tab has edits and Heretto metadata changes that haven\'t been saved. Close anyway?'
+          : metadata
+            ? 'This tab has Heretto metadata changes that haven\'t been saved. Close anyway?'
+            : 'This tab has edits that haven\'t been saved. Close anyway?',
         onConfirm: () => { setConfirmModal(null); doCloseTab(tabId); },
       });
       return;
     }
 
     doCloseTab(tabId);
-  }, [tabs, doCloseTab, setConfirmModal]);
+  }, [tabs, doCloseTab, setConfirmModal, hasUnsavedMetadataRef]);
 
   const handleNewTab = useCallback(() => {
     const newTab = createTab(DITA_TEMPLATES.task);

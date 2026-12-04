@@ -14,6 +14,8 @@ Available in two forms: a **browser app** you run with Node.js, and a **native m
 
 **Open topics from Heretto.** Browse your Heretto CMS folders in the Explorer, search topic text and titles in the Search view (filters for status, type, modified date and product), open a topic from either, and save changes back. The editor detects when someone else edits the same topic while you're working.
 
+**See and change a topic's Heretto metadata.** The Heretto panel on the right rail shows the open topic's status, Product and every other field it has, plus what Heretto computes (valid, word count, last modified by, lock, open comments). Change a field or add one, then save it on its own; the app refuses while someone else holds the lock or has just changed the same field, backs up the current values first (Heretto keeps no history of these changes), and reads them back to confirm. The Links panel shows every map and topic that uses the topic and everything it depends on.
+
 **Replace topics in Heretto.** Draft a new version of a topic, preview a side-by-side diff against the live version, and replace it when you're ready.
 
 **Mark up inline elements.** Select text and wrap it in a UI control, code phrase, phrase, term, file path, window title, or cross-reference from the tag-icon menu in the toolbar, or press Ctrl/⌘+Shift+U (`<uicontrol>`) or Ctrl/⌘+Shift+C (`<codeph>`). `Remove inline element` takes one off again. Only the element you add changes in the XML; everything else in the paragraph is written back byte-for-byte.

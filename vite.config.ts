@@ -4,6 +4,7 @@ import os from 'os';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { writeMetadataBackup, BACKUP_MAX_BYTES } from './lib/metadata-backup-file';
 
 // Read Heretto credentials (server-side only, never exposed to browser).
 // Wrapped in an object so the proxy closure always reads the latest value
@@ -220,6 +221,57 @@ export default defineConfig({
             } else {
               res.writeHead(405, { 'Content-Type': 'application/json' });
               res.end(JSON.stringify({ success: false, error: 'Method not allowed. This endpoint only supports GET and PUT requests.' }));
+            }
+          });
+        },
+      },
+      {
+        // ADR-019 decision 7: the backup written before every Heretto metadata write.
+        // Same file, place and shape as the native shell's route (tests/metadata-backup.test.ts).
+        name: 'metadata-backup-api',
+        configureServer(server) {
+          server.middlewares.use('/metadata-backup', (req, res) => {
+            const host = req.headers['host'] ?? '';
+            if (!host.startsWith('localhost:') && !host.startsWith('127.0.0.1:')) {
+              res.writeHead(403, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: 'Forbidden' }));
+              return;
+            }
+            // The exact path only (connect would also hand over /metadata-backup/anything), as the native route does.
+            if (req.url !== '/' && req.url !== '') {
+              res.writeHead(404, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: 'Not found' }));
+              return;
+            }
+            // JSON only: a cross-site page cannot send it without a CORS preflight, which this route never answers.
+            if (req.method === 'POST' && !/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
+              res.writeHead(415, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: 'Expected application/json' }));
+              return;
+            }
+            if (req.method === 'POST') {
+              let body = '';
+              let tooBig = false;
+              req.on('data', (chunk: Buffer) => {
+                if (tooBig) return;
+                body += chunk.toString();
+                if (body.length > BACKUP_MAX_BYTES) tooBig = true;
+              });
+              req.on('end', () => {
+                if (tooBig) {
+                  res.writeHead(413, { 'Content-Type': 'application/json' });
+                  res.end(JSON.stringify({ ok: false, error: 'Request too large' }));
+                  return;
+                }
+                let parsed: unknown = null;
+                try { parsed = JSON.parse(body); } catch { /* refused below */ }
+                const result = writeMetadataBackup(parsed);
+                res.writeHead(result.ok ? 200 : result.status, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify(result));
+              });
+            } else {
+              res.writeHead(405, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: 'Method not allowed. This endpoint only supports POST requests.' }));
             }
           });
         },
