@@ -195,9 +195,8 @@ describe('the right rail and the panel column (W7 gestures)', () => {
     const sections = screen.getAllByRole('region');
     expect(sections.map(s => s.getAttribute('data-panel'))).toEqual(['topic', 'links', 'ai']);
     expect(screen.getByText('Coming in v1.6.0')).toBeInTheDocument();
-    // ADR-019: Topic arrives in v1.4.1; Links shipped in v1.4.0 and has no badge.
-    expect(screen.getAllByText('Coming in v1.4.1').length).toBe(1);
-    expect(screen.queryByText('Coming in v1.4.0')).toBeNull();
+    // ADR-019: Topic (v1.4.1) and Links (v1.4.0) have shipped and carry no badge.
+    expect(screen.queryByText(/Coming in v1\.4\./)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close Links panel' }));
     expect(onClose).toHaveBeenCalledWith('links');
     // two dividers between three panels
@@ -227,7 +226,7 @@ describe('the right rail and the panel column (W7 gestures)', () => {
   });
 
   it('every placeholder panel has an arrival release and a blurb; the shipped ones (XML, Heretto, Links) have neither', () => {
-    const shipped = ['heretto', 'links'];
+    const shipped = ['heretto', 'links', 'topic', 'prolog', 'conditions'];
     for (const id of STACK_PANEL_IDS) {
       if (shipped.includes(id)) {
         expect(PANEL_META[id].arrives, id).toBeUndefined();

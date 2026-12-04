@@ -29,7 +29,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('MD5 — the form model is the only path', () => {
   it('no panel component calls fetch or names xmlContent, savedXmlRef, setTabs or updateTab', () => {
     const files = readdirSync(panelsDir).filter(f => f.endsWith('.tsx'));
-    expect(files.sort()).toEqual(['HerettoPanel.tsx', 'LinksPanel.tsx', 'PanelForm.tsx']);
+    expect(files.sort()).toEqual(['DocumentPanel.tsx', 'HerettoPanel.tsx', 'LinksPanel.tsx', 'PanelForm.tsx']);
     for (const f of files) {
       const src = readFileSync(join(panelsDir, f), 'utf-8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
       expect(src, f).not.toMatch(/\bfetch\s*\(|xmlContent|savedXmlRef|setTabs|updateTab/);

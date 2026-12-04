@@ -21,6 +21,36 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.4.1',
+    date: '2026-12-04',
+    title: 'Edit a topic\'s own metadata, its title, prolog and conditions, from the right rail.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'The Topic panel (the page icon on the right rail) shows the topic\'s `id`, type, title, short description and `xml:lang`, and any other attribute on its root element. Until now you changed these in the visual editor or the XML. Change one and press Enter or click elsewhere: the visual editor and the XML show it straight away. A title that holds markup, such as a `<uicontrol>`, stays read-only here; edit it in the editor.',
+          'The Prolog panel (the book icon) shows the topic\'s `<prolog>`, which the visual editor never displays: authors, created and revised dates, keywords, product name and version, audience, and other metadata (`othermeta` names and values). Add any of them with its button and remove a repeated one with its ×. The panel creates the prolog, and the `<metadata>` or `<keywords>` inside it, when the topic has none, each in the place DITA expects.',
+          'The Conditions panel (the filter icon) sets `audience`, `platform`, `product`, `otherprops`, `props` and `rev` on the whole topic, as space-separated values, and suggests the values the topic already uses. Emptying one removes the attribute. Conditions on the paragraph or element at the cursor are not in this release.',
+        ],
+      },
+      {
+        heading: 'How the panels change your topic',
+        items: [
+          'Every change touches only the element or attribute it names. The rest of the file stays exactly as it was, down to its spacing and how it spells empty elements, so Heretto sees just your change.',
+          'A change that would make the XML unreadable, or that breaks DITA\'s rules for where elements may go, is refused with the reason, and nothing changes. So is a change to a field the document has changed since the panel showed it.',
+          'In Suggesting mode, and while a change from an API call is waiting for your review, the three panels are read-only and say why. So is a value that spans several lines (edit it in the XML, which keeps its line breaks), and so is a file whose root is not a topic.',
+          'A change here makes the tab unsaved like any other edit; save it to Heretto as usual.',
+        ],
+      },
+      {
+        heading: 'Under the Hood',
+        items: [
+          'ADR-019 amendment (FR-075, Session 4b). `lib/document-splice.ts` scans the XML for elements and attributes with exact offsets and splices them; `lib/document-fields.ts` builds the three panels on the form model from v1.4.0 and writes their edits, ranking a new element by its DITA role (a glossary entry\'s `<glossterm>` is its title). Asserted over every topic in the test corpus: each edit changes only the bytes it names, and an unedited panel changes nothing.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-03',
     title: 'See and change a topic\'s Heretto metadata without leaving the editor, and see where the topic is used.',

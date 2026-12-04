@@ -11,7 +11,7 @@ export interface PanelMeta {
   id: PanelId;
   title: string;
   icon: LucideIcon;
-  /** The release that fills the panel; absent for one that has shipped (XML in v1.1.0, Heretto and Links in v1.4.0). */
+  /** The release that fills the panel; absent for one that has shipped (XML in v1.1.0, Heretto and Links in v1.4.0, Topic, Prolog and Conditions in v1.4.1). */
   arrives?: string;
   /** The placeholder's one-paragraph description of what the panel will hold. */
   blurb?: string;
@@ -19,19 +19,10 @@ export interface PanelMeta {
 
 export const PANEL_META: Record<PanelId, PanelMeta> = {
   xml: { id: 'xml', title: 'XML', icon: Code },
-  topic: {
-    id: 'topic', title: 'Topic', icon: FileText, arrives: 'v1.4.1',
-    blurb: 'The document\'s own identity as a form: id, topic type, title, short description, xml:lang and the root element\'s attributes. Every edit is a byte-exact splice of the named element or attribute.',
-  },
+  topic: { id: 'topic', title: 'Topic', icon: FileText },
   heretto: { id: 'heretto', title: 'Heretto', icon: Cloud },
-  prolog: {
-    id: 'prolog', title: 'Prolog', icon: BookOpen, arrives: 'v1.4.1',
-    blurb: 'The <prolog> as a form: author, critdates, keywords, audience, prodinfo, othermeta. Byte-exact outside the edited element.',
-  },
-  conditions: {
-    id: 'conditions', title: 'Conditions', icon: Filter, arrives: 'v1.4.1',
-    blurb: 'Conditional-processing attributes (audience, platform, product, otherprops) on the root and on the element at the caret, including ai-authored with Mark as reviewed.',
-  },
+  prolog: { id: 'prolog', title: 'Prolog', icon: BookOpen },
+  conditions: { id: 'conditions', title: 'Conditions', icon: Filter },
   links: { id: 'links', title: 'Links', icon: Link },
   ai: {
     id: 'ai', title: 'AI', icon: Sparkles, arrives: 'v1.6.0',

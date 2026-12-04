@@ -82,6 +82,8 @@ import { RightRail } from './components/workbench/RightRail';
 import { PanelColumn } from './components/workbench/PanelColumn';
 import { HerettoPanel } from './components/workbench/panels/HerettoPanel';
 import { LinksPanel } from './components/workbench/panels/LinksPanel';
+import { DocumentPanel } from './components/workbench/panels/DocumentPanel';
+import { useDocumentEdit } from './hooks/useDocumentEdit';
 import { useHerettoMetadata } from './hooks/useHerettoMetadata';
 import { useHerettoLinks } from './hooks/useHerettoLinks';
 import { useTenantFields } from './hooks/useTenantFields';
@@ -342,6 +344,8 @@ export default function ProfessionalDitaEditor() {
   hasUnsavedMetadataRef.current = metadata.hasUnsaved;
   const links = useHerettoLinks({ tabs, activeTabId, panelOpen: linksPanelOpen });
   const tenantFields = useTenantFields(herettoCredentials.host, herettoRootUuid, metadataPanelOpen);
+  // ADR-019 amendment (v1.4.1): the Topic, Prolog and Conditions panels splice the active tab's XML.
+  const documentEdit = useDocumentEdit({ activeTab, setTabs });
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (tabs.some(t => metadata.hasUnsaved(t.id))) e.preventDefault(); };
     window.addEventListener('beforeunload', warn);
@@ -1244,6 +1248,19 @@ export default function ProfessionalDitaEditor() {
                 }
                 if (id === 'links') {
                   return <LinksPanel fileName={fileName} entry={links.entry} onOpen={row => { void openLinkedFile(row); }} onRefresh={links.refresh} />;
+                }
+                if (id === 'topic' || id === 'prolog' || id === 'conditions') {
+                  return (
+                    <DocumentPanel
+                      key={`${activeTab.id}-${id}`}
+                      kind={id}
+                      xml={activeTab.xmlContent}
+                      readOnlyReason={documentEdit.reason}
+                      onEdit={documentEdit.edit}
+                      onRemove={documentEdit.remove}
+                      onAdd={documentEdit.add}
+                    />
+                  );
                 }
                 return null;
               }}

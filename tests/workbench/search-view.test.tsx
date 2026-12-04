@@ -110,7 +110,8 @@ describe('S1 — what typing sends', () => {
     expect(pages.map(b => [b.startOffset, b.endOffset])).toEqual([[0, 25], [25, 50]]);
     expect(screen.getByTestId('search-hit-u-0')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /more$/ })).toBeNull();
-  });
+    // About a second alone (the debounce plus 30 hits); past the 5 s default under the full suite's load since v1.4.1.
+  }, 20_000);
 
   it('a 401 shows the credentials notice in plain words, never the error page', async () => {
     serve({ status: 401 });

@@ -55,6 +55,7 @@ describe('MD6 — the six panels stacked with real content', () => {
     expect(screen.getAllByRole('region').map(r => r.getAttribute('data-panel'))).toEqual([...STACK_PANEL_IDS]);
     expect(await screen.findByRole('combobox', { name: 'status' })).toHaveValue('draft');
     expect(await screen.findByText('Nothing in Heretto uses this file.')).toBeInTheDocument();
+    // Topic, Prolog and Conditions have content from v1.4.1 (this harness renders only Heretto and Links, so they show the generic placeholder).
     for (const t of ['Topic panel', 'Prolog panel', 'Conditions panel', 'AI panel']) expect(screen.getByText(t)).toBeInTheDocument();
   });
 

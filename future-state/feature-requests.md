@@ -91,7 +91,7 @@ Detailed sections below exist only for open items. Shipped items are fully recor
 | 🟢  | [FR-072](#fr-072-heretto-search-view-on-the-search-api) | Heretto search view on the search API | 2026-11-16 | Shipped v1.2.0 (2026-11-19, ADR-013 amendment) |
 | 🟢  | [FR-073](#fr-073-appearance-profiles--personalised-themes-as-data-built-ins-migrated) | Appearance profiles — personalised themes as data, built-ins migrated | 2026-11-16 | Shipped v1.3.0 (2026-11-19, ADR-018) |
 | 🟢  | [FR-074](#fr-074-settings-store-and-settings-modal) | Settings store and Settings modal | 2026-11-16 | Shipped v1.3.0 (2026-11-19, ADR-018) |
-| 🔴  | [FR-075](#fr-075-metadata-panels--topic-heretto-slice-1-prolog-slice-2-conditions-links-on-the-right-rail) | Metadata panels — Topic, Heretto (slice 1), Prolog (slice 2), Conditions, Links on the right rail | 2026-11-16 | Slice 1 + Links shipped (v1.4.0, 2026-12-03); Topic, Prolog, Conditions open — Session 4b, v1.4.1 |
+| 🟢  | [FR-075](#fr-075-metadata-panels--topic-heretto-slice-1-prolog-slice-2-conditions-links-on-the-right-rail) | Metadata panels — Topic, Heretto (slice 1), Prolog (slice 2), Conditions, Links on the right rail | 2026-11-16 | Shipped v1.4.0 (2026-12-03) + v1.4.1 (2026-12-04); caret Conditions cut to FR-083 |
 | 🔴  | [FR-076](#fr-076-source-control--outgoing-incoming-and-proposed-change-sets-per-tab) | Source Control — outgoing, incoming, and proposed change sets per tab | 2026-11-16 | Open — Session 5, v1.5.0, ADR-020 |
 | 🟡  | [FR-077](#fr-077-block-level-three-way-merge-for-source-control-conflicts) | Block-level three-way merge for Source Control conflicts | 2026-11-16 | Parked behind FR-076 |
 | 🔴  | [FR-078](#fr-078-session-editors--a-terminal-as-an-attributed-member-suggestions-in-the-visual-editor) | Session editors — a terminal as an attributed member, suggestions in the visual editor | 2026-11-17 | Open — Session 6 of the UI Overhaul plan, v1.6.0, ADR-022 |
@@ -99,6 +99,7 @@ Detailed sections below exist only for open items. Shipped items are fully recor
 | 🔴  | [FR-080](#fr-080-map-reading-view--the-maps-topics-in-sequence-on-one-page) | Map reading view — the map's topics in sequence on one page | 2026-11-19 | Open — parked next to FR-079 (after v1.7.0); own ADR |
 | 🔴  | [FR-081](#fr-081-custom-xml-syntax-colours-in-an-appearance-profile) | Custom XML syntax colours in an appearance profile | 2026-11-19 | Open — not sequenced (filed from Session 3) |
 | 🟢  | [FR-082](#fr-082-edit-a-built-in-appearance-profile-and-save-the-result-as-your-own) | Edit a built-in appearance profile and save the result as your own | 2026-11-19 | Shipped v1.3.1 (2026-11-19); amends ADR-018 decision 1 |
+| 🔴  | [FR-083](#fr-083-conditions-on-the-element-at-the-caret) | Conditions on the element at the caret | 2026-12-03 | Open — cut from FR-075 at v1.4.1 (plan cut line); not sequenced |
 
 ---
 
@@ -1250,7 +1251,7 @@ Every legacy key migrates once and is removed; a missing or corrupt store yields
 
 **Requested:** 2026-11-16
 **Source:** Kiryl — UI overhaul brief ("another tray on the right… DITA concept metadata that can be edited"); decision 2026-11-16: the editable set is what `headless-heretto` can edit
-**Status:** **Slice 1 (the Heretto panel) and the Links panel shipped (v1.4.0, 2026-12-03)**, ADR-019, on one form model; **open: Topic, Prolog (slice 2) and Conditions, Session 4b, v1.4.1** (ADR-019 amendment). Session 4 of the UI Overhaul plan, split 2026-11-20 into **4a (v1.4.0: form model, Heretto, Links)** and **4b (v1.4.1: Topic, Prolog, Conditions)**. **Widened 2026-11-17 from Kiryl's fourth brief (Photoshop's panel column):** the single Metadata tray becomes **aspect panels on the right rail**, Photoshop-style (an icon per aspect, any set open at once stacked vertically, collapsible sections holding the fields): **Topic** (id, type, title, shortdesc, `xml:lang`, root attributes), **Heretto** (slice 1 as below), **Prolog** (slice 2 as below), **Conditions** (`audience`/`platform`/`product`/`otherprops`/`props`/`rev` on the root and the element under the caret), **Links** (where used, dependencies; read-only), and an **AI** placeholder filled by FR-078. Every topic type, every tab (a local tab shows Topic, Prolog, Conditions; Heretto and Links after Save As). One form model (`lib/metadata-panels.ts`) renders every panel; document fields write by byte-exact string splice (`lib/document-splice.ts`), Heretto fields through `lib/heretto-metadata.ts`. Decisions and the full block are in the Obsidian plan (fourth brief; Session 4).
+**Status:** **Shipped (v1.4.1, 2026-12-04)**: the Heretto panel and Links panel in v1.4.0 (ADR-019), the Topic, Prolog and Conditions panels in v1.4.1 (ADR-019 amendment), all on one form model. **Cut to FR-083:** Conditions on the element at the caret (the root only ships). Session 4 of the UI Overhaul plan, split 2026-11-20 into **4a (v1.4.0: form model, Heretto, Links)** and **4b (v1.4.1: Topic, Prolog, Conditions)**. **Widened 2026-11-17 from Kiryl's fourth brief (Photoshop's panel column):** the single Metadata tray becomes **aspect panels on the right rail**, Photoshop-style (an icon per aspect, any set open at once stacked vertically, collapsible sections holding the fields): **Topic** (id, type, title, shortdesc, `xml:lang`, root attributes), **Heretto** (slice 1 as below), **Prolog** (slice 2 as below), **Conditions** (`audience`/`platform`/`product`/`otherprops`/`props`/`rev` on the root and the element under the caret), **Links** (where used, dependencies; read-only), and an **AI** placeholder filled by FR-078. Every topic type, every tab (a local tab shows Topic, Prolog, Conditions; Heretto and Links after Save As). One form model (`lib/metadata-panels.ts`) renders every panel; document fields write by byte-exact string splice (`lib/document-splice.ts`), Heretto fields through `lib/heretto-metadata.ts`. Decisions and the full block are in the Obsidian plan (fourth brief; Session 4).
 **Priority:** P2
 **Impact:** High (a new Heretto write path with no server-side history, and three panels that edit the document by splice)
 **Model weight:** Opus, in two sessions (reworked 2026-11-20; was Fable, before that Opus): **4a, v1.4.0** the form model, Heretto and Links; **4b, v1.4.1** Topic, Prolog and Conditions by splice. Split along the two write paths so no context has to hold the splice contract and the Heretto rules together
@@ -1409,3 +1410,22 @@ A profile with one syntax override renders that colour in the XML split and ever
 
 An edit on a built-in changes the app at once and stores nothing; Done with changes opens the modal, Done with none closes; Save as new adds exactly one custom profile with the draft's base, syntax theme and overrides and activates it; Discard restores the built-in exactly (no inline override left on `<html>`, A1's no-leak rule); Cancel keeps the draft and the drawer; switching profiles or closing with a draft asks the same question; a relaunch never shows a half-made draft; the built-in's own values are unchanged throughout (the registry and THEME_VALUES are untouched).
 
+---
+
+## FR-083: Conditions on the element at the caret
+
+**Requested:** 2026-12-03
+**Source:** Cut from FR-075 at v1.4.1 (Execution Plan — UI Overhaul, Session 4b), under the cut line the plan decided up front: "if mapping the caret needs a change to how `originMap` is built (not just a read of it), 4b ships Conditions for the root element only and files the caret half as its own row."
+**Status:** Open — not sequenced. Session 6 (FR-078) will want it for Mark as reviewed on an AI-authored run's element.
+**Priority:** P2
+**Impact:** Medium — conditional text on a paragraph, list or note is the common case; the root is the rarer one
+**Model weight:** Opus (a change to the parser's origin stamping, the serializer's identity contract, and the edit fuzz in one session); Fable-weight work by the old scale, so keep it narrow
+
+**Problem:** The Conditions panel (v1.4.1) edits `audience`, `platform`, `product`, `otherprops`, `props` and `rev` on the topic's root element only. A writer usually wants them on the block they are in. The panel cannot find that block's element in the XML safely: `originMap` records a node's `bodyIndex` and `containerPath` from the **load-time** document, and after a visual edit (a paragraph inserted above, a list split) those positions no longer match `xmlContent`, so a splice by position could change the wrong element's attributes, which is silent corruption.
+**Signal:** Found while building v1.4.1; the corpus has 44 `product`, 14 `props`, 12 `otherprops` and 8 `audience` attributes, almost all on body elements.
+**Smallest slice:** Give each parsed block a stable identity that survives edits and can be found in the current XML (options to weigh: the element's own `id` where it has one; a per-parse identity re-derived on every Lexical → XML serialization from the patched clone; or the serializer reporting each node's element offset as it writes). Show the caret block's element (a stamped inline shows its own element) in a second Conditions section, editable only when the identity is confirmed in the current XML; anything else shows the root only, as now. The splice, the stale check and the read-only rules are v1.4.1's.
+**Serves:** Multi-variant authoring (P3-42's first phase) and Session 6's Mark as reviewed.
+
+### Acceptance criteria
+
+The caret's element is found in the current `xmlContent` after any sequence of visual edits the edit fuzz makes (a fuzz extension that moves the caret and edits attributes); a position that cannot be confirmed edits nothing; an edit changes only that element's attribute bytes (MD4 over the corpus); the root section is unchanged.

@@ -34,6 +34,10 @@ export interface PanelField {
   removable?: boolean;
   /** Draw the value in the monospace face (checksums, classes). */
   mono?: boolean;
+  /** Hand the edit back on blur or Enter, not on every keystroke (a document field: each edit re-parses the topic). Escape puts it back. */
+  commitOnBlur?: boolean;
+  /** Why a field is read-only, shown under it (e.g. a title that holds markup). */
+  note?: string;
 }
 
 export interface PanelSection {
@@ -43,6 +47,10 @@ export interface PanelSection {
   badge?: string;
   collapsedByDefault?: boolean;
   fields: PanelField[];
+  /** Buttons under the fields ("Add author"); the panel's `onAction` receives the id. */
+  actions?: { id: string; label: string; disabled?: boolean }[];
+  /** A line under the section title (e.g. "This topic has no prolog yet"). */
+  note?: string;
 }
 
 export interface PanelModel { sections: PanelSection[] }
