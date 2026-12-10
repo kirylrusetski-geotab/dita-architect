@@ -1553,6 +1553,8 @@ version only (the bundle's build number is never bumped). Not changed: `openLoca
 only (UTF-16 gives an accurate alert); the `.dita` UTType is a dynamic type, so the open panel filters
 `.dita` and `.xml` but not `.ditamap` (maps are unsupported anyway).
 
+**Amendment (v1.4.2, 2026-12-10) — the print callback runs on AppKit's thread.** On macOS 27.2.1 Export as PDF stopped the app every time (two identical crash reports, `EXC_BREAKPOINT`, "Must only be used from the main thread"). `NSPrintOperation.runModal(for:delegate:didRun:)` runs a web view's print job on a thread of its own and calls `didRun` there; the callback went on to hide and close the hidden print window (`finish`) and to call the JS bridge, both main-thread-only. Decision 6 is unchanged except that `printOperationDidRun` now does nothing but `DispatchQueue.main.async`, and everything it did before (reading `current`, checking the temporary file, the PDFKit page-number pass, `finish`, the report to the web app) runs inside that hop. The code had not changed since v0.14.0; the stricter check is the new macOS's (inferred: no earlier crash report exists to compare). Pinned by `tests/print-exporter-threading.test.ts`, a source-wiring check (the Swift shell has no unit harness): the callback's only statement is the main-queue hop, and it never names `finish`, `report`, `orderOut` or `close` outside it.
+
 ## ADR-017 — The workbench: activity bar, side panel, an XML split and a metadata panel column, one layout state
 
 **Date:** 2026-11-17 · **Status:** Accepted (shipped in v1.1.0, 2026-11-17 — Execution Plan — UI Overhaul, Session 1: FR-070, absorbing FR-054 and FR-069; mock approved by Kiryl the same day after two rounds; see the implementation note at the end)

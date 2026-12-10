@@ -6,6 +6,14 @@ Shipped work by version (newest first) and the dated changelog. Split out of [BA
 
 ## Completed
 
+### Shipped in v1.4.2 (2026-12-10) — BUG-54: Export as PDF crashed the native app (ADR-016 amendment)
+
+**PATCH bump.** Built with **Sonnet** on Kiryl's "apply the fix as a patch release", after Opus found the cause from two crash reports (10:48 and 10:49, v1.4.1, macOS 27.2.1): `EXC_BREAKPOINT`, "Must only be used from the main thread", under `-[NSWindow orderOut:]` in `PrintExporter.finish`, called from `printOperationDidRun`, which AppKit invokes on a thread of its own. `PrintExporter.swift` had not changed since v0.14.0; the new macOS enforces the rule (inferred). The callback now only hops to the main queue and everything it did runs there. Test first: `tests/print-exporter-threading.test.ts` (5, a source-wiring check because the Swift shell has no unit harness; the two that guard the defect failed on the old code). Suite 128 files / 3,334 tests; `tsc` clean; `macos/build.sh` compiles. **Not verified at build time:** a real Export as PDF in the rebuilt app (native UI scripting is not available to the assistant); Kiryl's one export is the check.
+
+| ID | Item | Type | Resolution |
+|----|------|------|------------|
+| BUG-54 | Export as PDF stops the native app on macOS 27 | Bug | **Fixed (v1.4.2).** The print completion handler ran window and bridge work off the main thread. **Sonnet.** |
+
 ### Shipped in v1.4.1 (2026-12-04) — UI Overhaul Session 4b: the Topic, Prolog and Conditions panels (ADR-019 amendment)
 
 **PATCH bump** by the plan's numbering (Session 4 was split for Opus on 2026-11-20 so v1.5.0 to v1.7.0 keep their sessions; v1.3.1 set the precedent of a feature in a patch). Built with **Opus** on Kiryl's "continue to 1.4.1, and I'll do more test there", on top of the still-uncommitted v1.4.0 (a snapshot of v1.4.0 alone is kept as git tree `1c2e1940` and as `snapshots/v1.4.0-session-4a.patch` in the vault, so it can still be committed on its own). No separate mock (v1.4.0's approved form and look). Facts that shaped it: the content model has no opinion inside `<prolog>`, so DITA 1.3's child order is now a table in `lib/document-fields.ts`; the corpus's 26 prologs are Heretto-template-shaped; `originMap` positions are load-time and go stale, so **Conditions edits the root element only** (the plan's cut line; the caret half is **FR-083**). Tests first: `lib/document-splice.ts` (the scanner and four byte-exact splices), `lib/document-fields.ts` (the three models, key resolution against the current XML, the stale check, DITA order by role, content-model check), `hooks/useDocumentEdit.ts`, `components/workbench/panels/DocumentPanel.tsx`, and PanelForm's commit-on-blur fields, section actions and notes. MD4 is asserted over all 57 corpus topics for every editable field of all three panels (each diff inside the exact span its key names; edit plus revert byte-identical) and an unedited open-and-close of every panel commits nothing. **Smoke** (dev server, headless Chrome, a local topic, no Heretto request): 6/6; the v1.4.0 smoke re-run 19/19 after the shared form changed; no console errors. **Adversarial review:** seven defects (a bad character reference crashed the app; one-line fields flattened multi-line values; refused commits left the typed text and a false "refreshed" message; the stale check could never fire from the UI; a `<shortdesc>` inside `<abstract>`; a `<dita>` wrapper edited as a topic; uncommitted text dropped on unmount), all fixed and pinned in `tests/session4b-review-findings.test.tsx` (two mutation-checked); weaker points fixed; limits added to "ADR-019 limits". Suite **127 files / 3,329 tests** passing (4 skipped); two tests got explicit timeouts after timing out under the full suite's load (the new corpus open-and-close test, 60 s; the existing Search view "Load more" test, 20 s, about a second alone); edit fuzz passes; `tsc` clean; both builds pass. **Not yet done at build time:** the one live metadata write on the sandbox topic (waits for Kiryl's go), Kiryl's native click-through of v1.4.0 and v1.4.1, and the commits.
@@ -713,6 +721,10 @@ Features shipped before the backlog was formalized. Added retroactively for trac
 ## Changelog
 
 Reverse-chronological. Newest day first; within a day, entries read in the order they happened.
+
+### 2026-12-10
+
+- **v1.4.2 (Sonnet): BUG-54, Export as PDF crashed the app.** Cause read from the two crash reports; the print callback now hops to the main thread. ADR-016 amended. See the v1.4.2 row above.
 
 ### 2026-12-04
 

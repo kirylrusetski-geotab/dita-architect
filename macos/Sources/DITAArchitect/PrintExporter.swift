@@ -168,17 +168,26 @@ final class PrintExporter: NSObject, WKScriptMessageHandler, WKNavigationDelegat
         )
     }
 
+    /// AppKit runs a web view's print operation on a thread of its own and calls
+    /// this there, not on the main thread. `finish` hides and closes the print
+    /// window and calls the JS bridge, both main-thread-only; on macOS 27 doing
+    /// that here stopped the app ("Must only be used from the main thread", a
+    /// SIGTRAP under `-[NSWindow orderOut:]`, v1.4.2). So this does nothing but
+    /// hand everything to the main queue, including the read of `current`
+    /// (tests/print-exporter-threading.test.ts).
     @objc private func printOperationDidRun(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
-        guard let job = current, let temp = job.tempURL else { return }
-        guard success, FileManager.default.fileExists(atPath: temp.path) else {
-            finish(status: "failed", message: ExportError.noPages.localizedDescription)
-            return
-        }
-        do {
-            try PrintExporter.stampPageNumbers(from: temp, to: job.destination)
-            finish(status: "saved", message: job.destination.path)
-        } catch {
-            finish(status: "failed", message: error.localizedDescription)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let job = self.current, let temp = job.tempURL else { return }
+            guard success, FileManager.default.fileExists(atPath: temp.path) else {
+                self.finish(status: "failed", message: ExportError.noPages.localizedDescription)
+                return
+            }
+            do {
+                try PrintExporter.stampPageNumbers(from: temp, to: job.destination)
+                self.finish(status: "saved", message: job.destination.path)
+            } catch {
+                self.finish(status: "failed", message: error.localizedDescription)
+            }
         }
     }
 

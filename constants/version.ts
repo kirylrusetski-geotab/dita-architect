@@ -21,6 +21,25 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.4.2',
+    date: '2026-12-10',
+    title: 'Export as PDF no longer closes the app.',
+    sections: [
+      {
+        heading: 'Fixed',
+        items: [
+          'Choosing `Export as PDF…` ended the app on macOS 27 with no message, every time. The PDF was usually written before the app stopped, but the temporary file was left behind and you were never told it had finished. The export now finishes on the app\'s main thread, the PDF is written to the place you chose, and the app tells you when it is saved.',
+        ],
+      },
+      {
+        heading: 'Under the Hood',
+        items: [
+          'ADR-016 amendment. AppKit calls a print operation\'s completion handler on a thread of its own, and the handler closed a window and called the web app from there. It now only hands the work to the main thread. The crash reports from 10 December showed the stack; a source check pins the fix, since the Swift shell has no unit tests.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.4.1',
     date: '2026-12-04',
     title: 'Edit a topic\'s own metadata, its title, prolog and conditions, from the right rail.',
